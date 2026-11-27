@@ -31,6 +31,8 @@ use pocketmine\block\utils\BannerPatternType;
 use pocketmine\data\bedrock\BannerPatternTypeIdMap;
 use RuntimeException;
 
+use function preg_match;
+
 class BannerPattern{
 
     public function __construct(public BannerPatternType $type, public int $layer){}
@@ -43,12 +45,21 @@ class BannerPattern{
         return BannerPatternTypeIdMap::getInstance()->toId($this->type) . $this->layer;
     }
 
+    /**
+     * @param string $json Pattern hash : Bedrock pattern id followed by the color layer, e.g. "ls1"
+     *
+     * @throws RuntimeException if the hash is malformed or the pattern id is unknown
+     */
     public static function fromHash(string $json) : self{
-        if(!preg_match("/([a-z]*)([0-9]*)/", $json, $matches)){
+        if(preg_match("/^([a-z]+)([0-9]+)$/", $json, $matches) !== 1){
             throw new RuntimeException("Invalid banner pattern data : $json");
         }
 
         [, $patternId, $colorLayer] = $matches;
-        return new self(BannerPatternTypeIdMap::getInstance()->fromId($patternId), (int) $colorLayer);
+        $type = BannerPatternTypeIdMap::getInstance()->fromId($patternId);
+        if($type === null){
+            throw new RuntimeException("Unknown banner pattern id \"$patternId\" in banner pattern data : $json");
+        }
+        return new self($type, (int) $colorLayer);
     }
 }

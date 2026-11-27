@@ -55,7 +55,7 @@ interface DefaultPatternIds{
         self::PATTERN_NUM_9
     ];
 
-    /** number arrow patterns */
+    /** arrow patterns */
     public const PATTERN_ARROW_L = "arrow_left";
     public const PATTERN_ARROW_R = "arrow_right";
     public const PATTERN_ARROW_U = "arrow_up";

@@ -32,13 +32,15 @@ use pocketmine\item\Banner;
 use pocketmine\item\VanillaItems;
 use pocketmine\utils\SingletonTrait;
 
+use function array_map;
+
 final class BannerFactory{
     use SingletonTrait;
 
     /** @var BannerPattern[][] banner name => banner patterns */
     private array $bannerPatterns = [];
 
-    /** @var Banner[] hash => cached banner item */
+    /** @var Banner[][] banner name => color set hash => cached banner item */
     private array $cache = [];
 
     private function __construct(){
@@ -53,19 +55,21 @@ final class BannerFactory{
      *   Otherwise, returns null.
      */
     public function getBannerItem(string $bannerName, BannerColorSet $colorSet) : ?Banner{
-        $hash = $bannerName . ":" . $colorSet->hash();
-
         $bannerData = $this->getBanner($bannerName);
         if($bannerData === null){
             return null;
         }
 
-        $bannerItem = VanillaItems::BANNER()->setColor($colorSet->colors[0]);
-        $bannerItem->setPatterns(array_map(fn(BannerPattern $pattern) => $pattern->toBannerPatternLayer($colorSet),
-            $bannerData));
-
-        $this->cache[$hash] = $bannerItem;
-        return clone $this->cache[$hash];
+        $hash = $colorSet->hash();
+        if(!isset($this->cache[$bannerName][$hash])){
+            $bannerItem = VanillaItems::BANNER()->setColor($colorSet->colors[0]);
+            $bannerItem->setPatterns(array_map(
+                fn(BannerPattern $pattern) => $pattern->toBannerPatternLayer($colorSet),
+                $bannerData
+            ));
+            $this->cache[$bannerName][$hash] = $bannerItem;
+        }
+        return clone $this->cache[$bannerName][$hash];
     }
 
     /**
@@ -73,13 +77,7 @@ final class BannerFactory{
      * @param BannerPattern[] $patterns
      */
     public function registerBanner(string $bannerName, array $patterns) : void{
-        if(isset($this->bannerPatterns[$bannerName])){
-            foreach(array_keys($this->cache) as $hash){
-                if(str_starts_with($hash, "$bannerName:")){
-                    unset($this->cache[$hash]);
-                }
-            }
-        }
+        unset($this->cache[$bannerName]);
         $this->bannerPatterns[$bannerName] = $patterns;
     }
 
